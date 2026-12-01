@@ -4,7 +4,7 @@
 提示：service 的每個函式都回傳 {"ok": ..., "message": ..., "data": ...}，大多只要檢查 ["ok"]。
 """
 import pytest
-
+import repository
 import service
 
 
@@ -22,6 +22,26 @@ def test_claim(sample_db, item_id, claimer, expected_ok):
 
 
 # ---------------- 第一輪：請從這裡開始加 ----------------
+# 案例 2：一句話 → 假 AI 解讀 → 登記
+@pytest.mark.parametrize("text, ai_answer", [
+    ("我在餐廳撿到一張學生證", "登記|學生證|餐廳"),
+    ("我在圖書館撿到一把雨傘", "登記|雨傘|圖書館"),
+])
+def test_handle_message_register(db, fake_ai, text, ai_answer):
+    ask = fake_ai({text: ai_answer})
+    assert service.handle_message(db, text, None, ask)["ok"] is True
 
+
+# 案例 3：類別是空值時不能登記
+@pytest.mark.parametrize("category", [None, ""])
+def test_report_found_empty_category(db, category):
+    assert service.report_found(db, category, "操場")["ok"] is False
+
+
+# 案例 6：同一件物品不能被認領兩次
+@pytest.mark.parametrize("second_claimer", ["王小明", "李小華"])
+def test_claim_same_item_twice(sample_db, second_claimer):
+    service.claim(sample_db, 1, "王小明")
+    assert service.claim(sample_db, 1, second_claimer)["ok"] is False
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
