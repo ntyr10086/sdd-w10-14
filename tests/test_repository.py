@@ -18,6 +18,35 @@ def test_get_item_not_found_returns_none(db):
 
 
 # ---------------- 第一輪：請從這裡開始加 ----------------
+@pytest.mark.parametrize("claimed_id, category, expected_ids", [
+    (1, "雨傘", [3]),
+    (2, "水壺", []),
+])
+def test_find_items_excludes_claimed_items(sample_db, claimed_id, category, expected_ids):
+    repository.mark_claimed(sample_db, claimed_id, "小明")
+    result = repository.find_items(sample_db, category=category)
+    assert [item["id"] for item in result] == expected_ids
 
+
+@pytest.mark.parametrize("missing_id", [4, 99])
+def test_mark_claimed_nonexistent_id_returns_false(sample_db, missing_id):
+    assert repository.mark_claimed(sample_db, missing_id, "小明") is False
+
+
+@pytest.mark.parametrize("claimed_ids, expected_count", [
+    ([], 0),
+    ([1, 2, 3], 3),
+])
+def test_count_claimed_by_returns_exact_number_claimed(sample_db, claimed_ids, expected_count):
+    for item_id in claimed_ids:
+        repository.mark_claimed(sample_db, item_id, "小明")
+    assert repository.count_claimed_by(sample_db, "小明") == expected_count
+
+
+def test_count_claimed_by_ignores_other_claimers(sample_db):
+    other_id = repository.add_item(sample_db, "耳機", "體育館", "白色無線耳機")
+    repository.mark_claimed(sample_db, 1, "小明")
+    repository.mark_claimed(sample_db, other_id, "小華")
+    assert repository.count_claimed_by(sample_db, "小明") == 1
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
