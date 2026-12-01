@@ -20,9 +20,52 @@ def test_parse_standard_reply():
 ])
 def test_parse_reply_fields(reply, user_text, field, expected):
     assert ai_parser.parse_reply(reply, user_text)[field] == expected
-
-
 # ---------------- 第一輪：請從這裡開始加 ----------------
+def test_parse_reply_extra_symbols():
+    result = ai_parser.parse_reply(
+        "【查詢】|【水壺】|餐廳。",
+        "我的水壺不見了"
+    )
+
+    assert result == {
+        "action": "查詢",
+        "category": "水壺",
+        "location": "餐廳",
+        "item_id": None
+    }
+
+
+# 案例5、4：找不到允許值與空值處理
+@pytest.mark.parametrize("reply, user_text", [
+    ("購買|宇宙飛船|月球", "我要買宇宙飛船"),
+    ("", ""),
+])
+def test_parse_reply_unknown_values(reply, user_text):
+    result = ai_parser.parse_reply(reply, user_text)
+
+    assert result == {
+        "action": "未知",
+        "category": "未知",
+        "location": "未知",
+        "item_id": None
+    }
 
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+# P-A1：物品編號必須取自使用者原話，而不是 AI 回覆
+def test_parse_item_id_from_user_text():
+    result = ai_parser.parse_reply(
+        "認領|未知|未知|99",
+        "我要認領 3 號"
+    )
+    assert result["item_id"] == 3
+
+
+# P-A2：出現兩個物品類別時，應取回覆中最早出現的類別
+@pytest.mark.parametrize("reply, expected", [
+    ("登記|水壺、雨傘|圖書館", "水壺"),
+    ("登記|雨傘、水壺|圖書館", "雨傘"),
+])
+def test_parse_first_category(reply, expected):
+    result = ai_parser.parse_reply(reply, "我撿到東西")
+    assert result["category"] == expected
