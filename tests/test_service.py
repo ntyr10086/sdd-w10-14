@@ -6,7 +6,7 @@
 import pytest
 import repository
 import service
-
+from config import MAX_CLAIMS_PER_PERSON
 
 # ---------------- 範例（老師提供）----------------
 def test_report_found_normal(db):
@@ -45,3 +45,22 @@ def test_claim_same_item_twice(sample_db, second_claimer):
     assert service.claim(sample_db, 1, second_claimer)["ok"] is False
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+# P-S1：同一人已認領到上限後，再認領下一件應該被拒絕
+def test_claim_over_limit(db):
+    for _ in range(MAX_CLAIMS_PER_PERSON + 1):
+        service.report_found(db, "鑰匙", "體育館")
+    for item_id in range(1, MAX_CLAIMS_PER_PERSON + 1):
+        service.claim(db, item_id, "王小明")
+    assert service.claim(db, MAX_CLAIMS_PER_PERSON + 1, "王小明")["ok"] is False
+
+
+# P-S2：描述超過 50 字（51 字、60 字）時應該登記失敗
+@pytest.mark.parametrize("length", [51, 60])
+def test_report_found_description_too_long(db, length):
+    assert service.report_found(db, "耳機", "操場", "黑" * length)["ok"] is False
+
+
+# P-S3：地點是空值時應該登記失敗
+@pytest.mark.parametrize("location", [None, ""])
+def test_report_found_empty_location(db, location):
+    assert service.report_found(db, "水壺", location)["ok"] is False
