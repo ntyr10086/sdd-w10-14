@@ -50,3 +50,15 @@ def test_count_claimed_by_ignores_other_claimers(sample_db):
     assert repository.count_claimed_by(sample_db, "小明") == 1
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+# 情境：沒有任何物品的類別，統計表也要列出來，而且總件數是 0
+@pytest.mark.parametrize("empty_category", ["學生證", "耳機"])
+def test_category_stats_includes_category_with_no_items(sample_db, empty_category):
+    stats = {row["類別"]: row["總件數"] for row in repository.category_stats(sample_db)}
+    assert stats.get(empty_category) == 0
+
+
+# 情境：已被認領的物品，換別人再認領一次要失敗
+def test_mark_claimed_already_claimed_item_returns_false(sample_db):
+    repository.mark_claimed(sample_db, 1, "小明")
+    assert repository.mark_claimed(sample_db, 1, "小華") is False
+
