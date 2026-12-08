@@ -82,4 +82,4 @@ def handle_message(db_path, user_text, claimer, ask_fn):
 
 def count_waiting(db_path):
     """W12 新增：目前有幾件物品等待認領。"""
-    return repo.count_waiting(db_path)
+    return len(repo.find_items(db_path))
