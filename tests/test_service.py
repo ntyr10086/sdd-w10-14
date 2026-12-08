@@ -64,3 +64,7 @@ def test_report_found_description_too_long(db, length):
 @pytest.mark.parametrize("location", [None, ""])
 def test_report_found_empty_location(db, location):
     assert service.report_found(db, "水壺", location)["ok"] is False
+
+# ---------------- W12 第一輪 ----------------#
+def test_w12_count_waiting(sample_db): 
+    assert service.count_waiting(sample_db) == 3
