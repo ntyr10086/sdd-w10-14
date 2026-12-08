@@ -1,4 +1,4 @@
-"""0A 第二輪的檢查：類別清單要有「錢包」，而且可以登記。"""
+"""0B 第二輪的檢查：類別清單要有「錢包」，而且可以登記。"""
 import service
 from config import CATEGORIES
 from checklib import check, new_db
