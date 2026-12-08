@@ -13,4 +13,4 @@
 
 ## 規矩
 - 不直接推到 main，一律開 PR。
-- PR 合併時選「Create a merge commit」。
+- PR 合併時選「Create a merge commit」!
